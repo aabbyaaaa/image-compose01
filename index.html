@@ -1,0 +1,3876 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>產品圖片處理工具 - 主图叠加版</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "微軟正黑體", Arial, sans-serif;
+      }
+
+      body {
+        background-color: #f5f5f5;
+        padding: 20px;
+        color: #333;
+      }
+
+      .container {
+        max-width: 1400px; /* 增加容器最大宽度以适应1160px的正方形 */
+        margin: 0 auto;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        overflow: hidden;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #2a80b9;
+      }
+
+      .app-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      /* 拖放上傳區域 */
+      .upload-section {
+        padding: 20px;
+        border: 3px dashed #ccc;
+        border-radius: 10px;
+        text-align: center;
+        transition: all 0.3s;
+        background-color: #f9f9f9;
+      }
+
+      .upload-section.drag-over {
+        border-color: #2a80b9;
+        background-color: rgba(42, 128, 185, 0.1);
+      }
+
+      .upload-section h2 {
+        margin-bottom: 10px;
+        color: #555;
+      }
+
+      .upload-section p {
+        margin-bottom: 15px;
+        color: #777;
+      }
+
+      .upload-btn {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #2a80b9;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.3s;
+      }
+
+      .upload-btn:hover {
+        background-color: #1c638f;
+      }
+
+      #file-input {
+        display: none;
+      }
+
+      /* 主图上传区域 */
+      .main-image-section {
+        padding: 20px;
+        border: 3px dashed #e74c3c;
+        border-radius: 10px;
+        text-align: center;
+        transition: all 0.3s;
+        background-color: #fff5f5;
+      }
+
+      .main-image-section.drag-over {
+        border-color: #c0392b;
+        background-color: rgba(231, 76, 60, 0.1);
+      }
+
+      .main-image-section h2 {
+        margin-bottom: 10px;
+        color: #c0392b;
+      }
+
+      .main-image-btn {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #e74c3c;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.3s;
+      }
+
+      .main-image-btn:hover {
+        background-color: #c0392b;
+      }
+
+      #main-image-input {
+        display: none;
+      }
+
+      /* 主图预览 */
+      .main-image-preview {
+        margin-top: 15px;
+        display: none;
+      }
+
+      .main-image-preview img {
+        max-width: 200px;
+        max-height: 200px;
+        border: 2px solid #e74c3c;
+        border-radius: 5px;
+      }
+
+      /* 工具區域 */
+      .tools-section {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+
+      .tool-btn {
+        padding: 8px 15px;
+        background-color: #f1f1f1;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .tool-btn:hover {
+        background-color: #e0e0e0;
+      }
+
+      .tool-btn.active {
+        background-color: #2a80b9;
+        color: white;
+        border-color: #2a80b9;
+      }
+
+      /* 叠加选项 */
+      .overlay-option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        background-color: #fff9e6;
+        border: 1px solid #f39c12;
+        border-radius: 5px;
+      }
+
+      .overlay-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+      }
+
+      .overlay-label {
+        color: #f39c12;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      /* 排版選擇區域 */
+      .layout-section {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+
+      .layout-option {
+        width: 80px;
+        height: 60px;
+        border: 2px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        display: flex;
+        flex-wrap: wrap;
+        padding: 3px;
+        transition: all 0.3s;
+      }
+
+      .layout-option:hover {
+        border-color: #aaa;
+      }
+
+      .layout-option.active {
+        border-color: #2a80b9;
+        box-shadow: 0 0 5px rgba(42, 128, 185, 0.5);
+      }
+
+      /* 排版示意圖 */
+      .layout-1-1 div {
+        width: 100%;
+        height: 100%;
+        background-color: #ddd;
+      }
+
+      .layout-1-2 div:first-child {
+        width: 100%;
+        height: 60%;
+        background-color: #ddd;
+        margin-bottom: 3px;
+      }
+
+      .layout-1-2 div:not(:first-child) {
+        width: calc(50% - 1.5px);
+        height: calc(40% - 3px);
+        background-color: #ddd;
+        margin-right: 3px;
+      }
+
+      .layout-1-2 div:last-child {
+        margin-right: 0;
+      }
+
+      .layout-3 div {
+        width: calc(33.33% - 2px);
+        height: 100%;
+        background-color: #ddd;
+        margin-right: 3px;
+      }
+
+      .layout-3 div:last-child {
+        margin-right: 0;
+      }
+
+      /* 新增排版 */
+      .layout-2 div {
+        width: calc(50% - 1.5px);
+        height: 100%;
+        background-color: #ddd;
+        margin-right: 3px;
+      }
+
+      .layout-2 div:last-child {
+        margin-right: 0;
+      }
+
+      .layout-2-2 div {
+        width: calc(50% - 1.5px);
+        height: calc(50% - 1.5px);
+        background-color: #ddd;
+        margin-right: 3px;
+        margin-bottom: 3px;
+      }
+
+      .layout-2-2 div:nth-child(2n) {
+        margin-right: 0;
+      }
+
+      .layout-2-2 div:nth-child(n + 3) {
+        margin-bottom: 0;
+      }
+
+      .layout-2-3 div:nth-child(1),
+      .layout-2-3 div:nth-child(2) {
+        width: calc(50% - 1.5px);
+        height: calc(50% - 1.5px);
+        background-color: #ddd;
+        margin-right: 3px;
+        margin-bottom: 3px;
+      }
+
+      .layout-2-3 div:nth-child(2) {
+        margin-right: 0;
+      }
+
+      .layout-2-3 div:nth-child(n + 3) {
+        width: calc(33.33% - 2px);
+        height: calc(50% - 1.5px);
+        background-color: #ddd;
+        margin-right: 3px;
+      }
+
+      .layout-2-3 div:last-child {
+        margin-right: 0;
+      }
+
+      .layout-3-3 div {
+        width: calc(33.33% - 2px);
+        height: calc(50% - 1.5px);
+        background-color: #ddd;
+        margin-right: 3px;
+        margin-bottom: 3px;
+      }
+
+      .layout-3-3 div:nth-child(3n) {
+        margin-right: 0;
+      }
+
+      .layout-3-3 div:nth-child(n + 4) {
+        margin-bottom: 0;
+      }
+
+      /* 垂直排列布局 */
+      .layout-vertical div {
+        width: 100%;
+        height: calc(33.33% - 4px);
+        background-color: #ddd;
+        margin-bottom: 6px;
+      }
+
+      .layout-vertical div:last-child {
+        margin-bottom: 0;
+      }
+
+      /* 預覽和結果區域 - 修改为上下布局 */
+      .preview-section {
+        display: flex;
+        flex-direction: column; /* 改为垂直排列 */
+        gap: 20px;
+        align-items: center; /* 居中对齐 */
+      }
+
+      .source-images {
+        width: 100%; /* 原始图片区域占满宽度 */
+        max-width: 1160px; /* 限制最大宽度与结果区域一致 */
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 15px;
+        background-color: white;
+      }
+
+      .result-container {
+        width: 100%;
+        max-width: 1200px; /* 容纳1160px的画布加上padding */
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 15px;
+        background-color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center; /* 内容居中 */
+      }
+
+      .source-images h3,
+      .result-container h3 {
+        margin-bottom: 15px;
+        color: #444;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+        text-align: center; /* 标题居中 */
+      }
+
+      .image-thumbnails {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center; /* 缩略图居中排列 */
+      }
+
+      .image-thumbnail {
+        width: 120px; /* 固定缩略图宽度 */
+        height: 120px; /* 固定缩略图高度 */
+        position: relative;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        overflow: hidden;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f9f9f9;
+      }
+
+      .image-thumbnail img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        display: block;
+        object-fit: contain;
+      }
+
+      .image-thumbnail .remove-btn {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 20px;
+        height: 20px;
+        background-color: rgba(255, 0, 0, 0.7);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        font-size: 12px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .image-thumbnail.selected {
+        border-color: #2a80b9;
+        box-shadow: 0 0 5px rgba(42, 128, 185, 0.5);
+      }
+
+      /* 結果區域 - 修改为正方形 */
+      .result-canvas-container {
+        width: 1160px; /* 固定宽度 */
+        height: 1160px; /* 固定高度，确保正方形 */
+        background-color: transparent;
+        border: 1px solid #eee;
+        border-radius: 4px;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        margin: 0 auto; /* 居中显示 */
+      }
+
+      /* 背景网格 - 用于表示透明区域 */
+      .checkered-background {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image: linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+          linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+          linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        z-index: 0;
+      }
+
+      #resultCanvas {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* 控制按钮区域居中 */
+      .controls-wrapper {
+        width: 100%;
+        max-width: 1160px;
+        margin: 0 auto;
+      }
+
+      .export-btn {
+        display: block;
+        width: 100%;
+        padding: 10px;
+        margin-top: 15px;
+        background-color: #27ae60;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.3s;
+      }
+
+      .export-btn:hover {
+        background-color: #219653;
+      }
+
+      .export-btn:disabled {
+        background-color: #aaa;
+        cursor: not-allowed;
+      }
+
+      /* 滑鼠調整功能 */
+      .image-controls {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .control-btn {
+        padding: 6px 12px;
+        background-color: #f1f1f1;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 14px;
+      }
+
+      .control-btn:hover {
+        background-color: #e0e0e0;
+      }
+
+      .control-btn.active {
+        background-color: #2a80b9;
+        color: white;
+        border-color: #2a80b9;
+      }
+
+      .image-item {
+        position: absolute;
+        cursor: move;
+        border: 2px solid transparent;
+        transition: border-color 0.2s, opacity 0.2s;
+        z-index: 2;
+      }
+
+      .image-item.selected-item {
+        border: 2px dashed #2a80b9;
+      }
+
+      .image-item.locked {
+        cursor: not-allowed;
+        border: 2px solid #e74c3c;
+      }
+
+      .resize-handle {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background-color: #2a80b9;
+        border-radius: 50%;
+        bottom: -5px;
+        right: -5px;
+        cursor: nwse-resize;
+      }
+
+      .locked .resize-handle {
+        display: none;
+      }
+
+      /* 缩放滑块样式 */
+      .zoom-control {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        width: 100%;
+      }
+
+      .zoom-slider {
+        flex: 1;
+        height: 5px;
+        -webkit-appearance: none;
+        appearance: none;
+        background: #ddd;
+        outline: none;
+        border-radius: 5px;
+      }
+
+      .zoom-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #2a80b9;
+        cursor: pointer;
+      }
+
+      .zoom-slider::-moz-range-thumb {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #2a80b9;
+        cursor: pointer;
+      }
+
+      .zoom-value {
+        min-width: 40px;
+        text-align: center;
+      }
+
+      /* 历史记录按钮 */
+      .history-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+        justify-content: center;
+      }
+
+      .history-btn {
+        padding: 6px 12px;
+        background-color: #f1f1f1;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 14px;
+      }
+
+      .history-btn:hover {
+        background-color: #e0e0e0;
+      }
+
+      .history-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* 質量和选项设置 */
+      .export-options {
+        margin-top: 15px;
+        border-top: 1px solid #eee;
+        padding-top: 15px;
+      }
+
+      .option-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .option-title {
+        font-weight: bold;
+        margin-right: 10px;
+      }
+
+      .option-choices {
+        display: flex;
+        gap: 5px;
+      }
+
+      .option-choice {
+        padding: 5px 10px;
+        background-color: #f1f1f1;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .option-choice.active {
+        background-color: #2a80b9;
+        color: white;
+        border-color: #2a80b9;
+      }
+
+      /* 工具提示 */
+      .tooltip {
+        position: relative;
+        display: inline-block;
+      }
+
+      .tooltip .tooltip-text {
+        visibility: hidden;
+        width: 200px;
+        background-color: #555;
+        color: #fff;
+        text-align: center;
+        border-radius: 6px;
+        padding: 5px;
+        position: absolute;
+        z-index: 1;
+        bottom: 125%;
+        left: 50%;
+        margin-left: -100px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        font-size: 12px;
+      }
+
+      .tooltip:hover .tooltip-text {
+        visibility: visible;
+        opacity: 1;
+      }
+
+      /* 负空间设置 */
+      .spacing-control {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        width: 100%;
+      }
+
+      .spacing-slider {
+        flex: 1;
+        height: 5px;
+        -webkit-appearance: none;
+        appearance: none;
+        background: #ddd;
+        outline: none;
+        border-radius: 5px;
+      }
+
+      .spacing-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #2a80b9;
+        cursor: pointer;
+      }
+
+      .spacing-value {
+        min-width: 40px;
+        text-align: center;
+      }
+
+      /* 響應式設計 */
+      @media (max-width: 1200px) {
+        .result-canvas-container {
+          width: 100%;
+          height: 100%;
+          max-width: calc(100vw - 80px);
+          max-height: calc(100vw - 80px);
+          aspect-ratio: 1 / 1;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .image-thumbnail {
+          width: 80px;
+          height: 80px;
+        }
+
+        .option-row {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .option-choices {
+          margin-top: 5px;
+        }
+
+        .container {
+          padding: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>【德記儀器】產品圖片處理工具-主圖疊加版</h1>
+
+      <div class="app-container">
+        <!-- 上傳區域 -->
+        <div class="upload-section" id="upload-area">
+          <h2>上傳產品圖片</h2>
+          <p>拖放圖片到此處，或點擊下方按鈕選擇檔案</p>
+          <button class="upload-btn" id="upload-btn">選擇圖片</button>
+          <input type="file" id="file-input" accept="image/*" multiple />
+        </div>
+
+        <!-- 主图上传区域 -->
+        <div class="main-image-section" id="main-image-area">
+          <h2>上傳產品主圖</h2>
+          <p>上傳一張1160x1160px的主圖（PNG格式，支持透明背景）</p>
+          <button class="main-image-btn" id="main-image-btn">選擇主圖</button>
+          <input type="file" id="main-image-input" accept="image/png" />
+          <div class="main-image-preview" id="main-image-preview">
+            <img id="main-image-thumbnail" src="" alt="主圖預覽" />
+          </div>
+        </div>
+
+        <!-- 工具區域 -->
+        <div class="tools-section">
+          <button class="tool-btn active" id="btn-crop">自動裁剪</button>
+          <button class="tool-btn" id="btn-reset">重置圖片</button>
+          <button class="tool-btn" id="btn-lock">鎖定所選</button>
+          <button class="tool-btn" id="btn-unlock">解鎖所有</button>
+          <div class="overlay-option">
+            <input
+              type="checkbox"
+              id="overlay-checkbox"
+              class="overlay-checkbox"
+            />
+            <label for="overlay-checkbox" class="overlay-label"
+              >疊加產品主圖</label
+            >
+          </div>
+        </div>
+
+        <!-- 排版選擇區域 -->
+        <div class="layout-section">
+          <div class="layout-option layout-1-1 active" data-layout="single">
+            <div></div>
+          </div>
+          <div class="layout-option layout-2" data-layout="two">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="layout-option layout-3" data-layout="three">
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="layout-option layout-1-2" data-layout="one-two">
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="layout-option layout-2-2" data-layout="two-two">
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="layout-option layout-2-3" data-layout="two-three">
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="layout-option layout-3-3" data-layout="three-three">
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="layout-option layout-vertical" data-layout="vertical">
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+
+        <!-- 預覽和結果區域 -->
+        <div class="preview-section">
+          <!-- 原始圖片區域 -->
+          <div class="source-images">
+            <h3>原始圖片</h3>
+            <div class="image-thumbnails" id="thumbnails-container"></div>
+          </div>
+
+          <!-- 結果區域 -->
+          <div class="result-container">
+            <h3>處理結果</h3>
+            <div class="result-canvas-container" id="result-container">
+              <div class="checkered-background"></div>
+              <canvas id="resultCanvas"></canvas>
+            </div>
+
+            <div class="controls-wrapper">
+              <!-- 負空間設置 -->
+              <div class="spacing-control" id="spacing-control">
+                <span>間距：</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="50"
+                  value="10"
+                  class="spacing-slider"
+                  id="spacing-slider"
+                />
+                <span class="spacing-value" id="spacing-value">10px</span>
+              </div>
+
+              <!-- 縮放滑塊控制 -->
+              <div class="zoom-control" id="zoom-control" style="display: none">
+                <span>縮放：</span>
+                <input
+                  type="range"
+                  min="50"
+                  max="200"
+                  value="100"
+                  class="zoom-slider"
+                  id="zoom-slider"
+                />
+                <span class="zoom-value" id="zoom-value">100%</span>
+              </div>
+
+              <!-- 撤銷/重做按鈕 -->
+              <div class="history-buttons">
+                <button class="history-btn" id="btn-undo" disabled>撤銷</button>
+                <button class="history-btn" id="btn-redo" disabled>重做</button>
+              </div>
+
+              <div class="image-controls">
+                <button class="control-btn" id="btn-arrange-auto">
+                  自動排列
+                </button>
+                <button class="control-btn" id="btn-zoom-in">放大 +</button>
+                <button class="control-btn" id="btn-zoom-out">縮小 -</button>
+                <button class="control-btn" id="btn-move-up">上移</button>
+                <button class="control-btn" id="btn-move-down">下移</button>
+                <button class="control-btn" id="btn-move-left">左移</button>
+                <button class="control-btn" id="btn-move-right">右移</button>
+              </div>
+
+              <!-- 導出選項 -->
+              <div class="export-options">
+                <div class="option-row">
+                  <span class="option-title">圖像質量：</span>
+                  <div class="option-choices" id="quality-options">
+                    <div class="option-choice" data-quality="low">低</div>
+                    <div class="option-choice active" data-quality="medium">
+                      中
+                    </div>
+                    <div class="option-choice" data-quality="high">高</div>
+                  </div>
+                </div>
+
+                <div class="option-row">
+                  <span class="option-title">背景：</span>
+                  <div class="option-choices" id="background-options">
+                    <div class="option-choice" data-background="transparent">
+                      透明
+                    </div>
+                    <div class="option-choice active" data-background="white">
+                      白色
+                    </div>
+                    <div class="option-choice" data-background="custom">
+                      自定義
+                    </div>
+                  </div>
+                </div>
+
+                <div class="option-row">
+                  <span class="option-title">輸出格式：</span>
+                  <div class="option-choices" id="format-options">
+                    <div class="option-choice active" data-format="png">
+                      PNG
+                    </div>
+                    <div class="option-choice" data-format="jpeg">JPEG</div>
+                    <div class="option-choice" data-format="webp">WebP</div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="export-btn" id="export-btn" disabled>
+                匯出圖片
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        // DOM元素
+        const uploadArea = document.getElementById("upload-area");
+        const uploadBtn = document.getElementById("upload-btn");
+        const fileInput = document.getElementById("file-input");
+        const mainImageArea = document.getElementById("main-image-area");
+        const mainImageBtn = document.getElementById("main-image-btn");
+        const mainImageInput = document.getElementById("main-image-input");
+        const mainImagePreview = document.getElementById("main-image-preview");
+        const mainImageThumbnail = document.getElementById(
+          "main-image-thumbnail"
+        );
+        const overlayCheckbox = document.getElementById("overlay-checkbox");
+        const thumbnailsContainer = document.getElementById(
+          "thumbnails-container"
+        );
+        const resultCanvas = document.getElementById("resultCanvas");
+        const resultContainer = document.getElementById("result-container");
+        const exportBtn = document.getElementById("export-btn");
+        const cropBtn = document.getElementById("btn-crop");
+        const resetBtn = document.getElementById("btn-reset");
+        const lockBtn = document.getElementById("btn-lock");
+        const unlockBtn = document.getElementById("btn-unlock");
+        const layoutOptions = document.querySelectorAll(".layout-option");
+        const arrangeAutoBtn = document.getElementById("btn-arrange-auto");
+        const zoomInBtn = document.getElementById("btn-zoom-in");
+        const zoomOutBtn = document.getElementById("btn-zoom-out");
+        const moveUpBtn = document.getElementById("btn-move-up");
+        const moveDownBtn = document.getElementById("btn-move-down");
+        const moveLeftBtn = document.getElementById("btn-move-left");
+        const moveRightBtn = document.getElementById("btn-move-right");
+        const zoomSlider = document.getElementById("zoom-slider");
+        const zoomValue = document.getElementById("zoom-value");
+        const zoomControl = document.getElementById("zoom-control");
+        const spacingSlider = document.getElementById("spacing-slider");
+        const spacingValueElement = document.getElementById("spacing-value");
+        const undoBtn = document.getElementById("btn-undo");
+        const redoBtn = document.getElementById("btn-redo");
+        const qualityOptions = document.querySelectorAll(
+          "#quality-options .option-choice"
+        );
+        const backgroundOptions = document.querySelectorAll(
+          "#background-options .option-choice"
+        );
+        const formatOptions = document.querySelectorAll(
+          "#format-options .option-choice"
+        );
+
+        // 變數
+        const ctx = resultCanvas.getContext("2d");
+        let sourceImages = [];
+        let mainImage = null; // 存储主图
+        let selectedLayout = "single";
+        let selectedImageIndex = -1;
+        let imageItems = [];
+        let selectedItem = null;
+        let isDragging = false;
+        let isResizing = false;
+        let startX, startY, startWidth, startHeight, startLeft, startTop;
+        let canvasMode = "automatic"; // 'automatic' 或 'manual'
+        let selectedQuality = "medium"; // 默认中等质量
+        let selectedBackground = "white"; // 默认白色背景
+        let selectedFormat = "png"; // 默认PNG格式
+        let spacingValue = 10; // 默认间距
+        let lastExportTime = 0; // 上次导出时间戳
+        let uniqueExportId = 0; // 导出文件唯一标识
+
+        // 操作历史记录
+        let operationHistory = [];
+        let currentHistoryIndex = -1;
+
+        // 設置畫布大小
+        updateCanvasDimensions();
+
+        // 更新畫布尺寸函數 - 修改为正方形
+        function updateCanvasDimensions() {
+          const containerRect = resultContainer.getBoundingClientRect();
+
+          // 设置画布为正方形，宽度至少1160px
+          const canvasSize = Math.max(
+            1160,
+            Math.min(containerRect.width, containerRect.height)
+          );
+          resultCanvas.width = canvasSize;
+          resultCanvas.height = canvasSize;
+
+          // 调整容器样式以适应正方形画布
+          resultContainer.style.width = canvasSize + "px";
+          resultContainer.style.height = canvasSize + "px";
+          resultContainer.style.margin = "0 auto";
+
+          // 如果在手动模式，重新创建可拖动图片以适应新尺寸
+          if (canvasMode === "manual" && imageItems.length > 0) {
+            createDraggableImages();
+          } else {
+            updateLayout(); // 更新自动布局
+          }
+        }
+
+        // 選擇圖片項目函數 - 修复版本
+        function selectImageItem(itemOrIndex) {
+          // 如果提供的是索引，則根據索引查找對應項目
+          const item =
+            typeof itemOrIndex === "number"
+              ? itemOrIndex >= 0 && itemOrIndex < imageItems.length
+                ? imageItems[itemOrIndex]
+                : null
+              : itemOrIndex;
+
+          if (!item) return false;
+
+          // 取消之前選中的項目
+          imageItems.forEach((i) => {
+            if (i.element) {
+              i.element.classList.remove("selected-item");
+            }
+          });
+
+          // 選中當前項目
+          selectedItem = item;
+          if (selectedItem && selectedItem.element) {
+            selectedItem.element.classList.add("selected-item");
+
+            // 更新缩放滑块值 - 基于当前实际尺寸
+            const currentWidth =
+              parseInt(selectedItem.element.style.width) ||
+              selectedItem.originalWidth;
+            const originalWidth = selectedItem.originalWidth;
+            const zoomPercent = Math.round(
+              (currentWidth / originalWidth) * 100
+            );
+            zoomSlider.value = zoomPercent;
+            zoomValue.textContent = zoomPercent + "%";
+
+            // 显示缩放控件
+            if (canvasMode === "manual") {
+              zoomControl.style.display = "flex";
+            }
+          }
+
+          return true;
+        }
+
+        // 窗口大小变化时更新画布
+        window.addEventListener("resize", () => {
+          // 延迟执行以避免频繁调整
+          setTimeout(updateCanvasDimensions, 300);
+        });
+
+        // 拖放功能
+        uploadArea.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          uploadArea.classList.add("drag-over");
+        });
+
+        uploadArea.addEventListener("dragleave", () => {
+          uploadArea.classList.remove("drag-over");
+        });
+
+        uploadArea.addEventListener("drop", (e) => {
+          e.preventDefault();
+          uploadArea.classList.remove("drag-over");
+
+          const files = e.dataTransfer.files;
+          handleFiles(files);
+        });
+
+        // 主图拖放功能
+        mainImageArea.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          mainImageArea.classList.add("drag-over");
+        });
+
+        mainImageArea.addEventListener("dragleave", () => {
+          mainImageArea.classList.remove("drag-over");
+        });
+
+        mainImageArea.addEventListener("drop", (e) => {
+          e.preventDefault();
+          mainImageArea.classList.remove("drag-over");
+
+          const files = e.dataTransfer.files;
+          if (files.length > 0) {
+            handleMainImage(files[0]);
+          }
+        });
+
+        // 點擊上傳按鈕
+        uploadBtn.addEventListener("click", () => {
+          fileInput.click();
+        });
+
+        // 主图上传按钮
+        mainImageBtn.addEventListener("click", () => {
+          mainImageInput.click();
+        });
+
+        // 文件選擇
+        fileInput.addEventListener("change", (e) => {
+          const files = e.target.files;
+          handleFiles(files);
+        });
+
+        // 主图文件选择
+        mainImageInput.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            handleMainImage(file);
+          }
+        });
+
+        // 叠加复选框变化事件
+        overlayCheckbox.addEventListener("change", () => {
+          // 检查是否有主图和产品图片
+          if (
+            overlayCheckbox.checked &&
+            (!mainImage || sourceImages.length === 0)
+          ) {
+            alert("请先上传主图和产品图片");
+            overlayCheckbox.checked = false;
+            return;
+          }
+
+          // 立即更新显示
+          updateLayout();
+        });
+
+        // 处理主图上传
+        function handleMainImage(file) {
+          if (!file.type.match("image/png")) {
+            alert("主圖請使用PNG格式");
+            return;
+          }
+
+          const reader = new FileReader();
+
+          reader.onload = function (e) {
+            const img = new Image();
+            img.src = e.target.result;
+
+            img.onload = function () {
+              // 保存主图
+              mainImage = img;
+
+              // 显示预览
+              mainImageThumbnail.src = img.src;
+              mainImagePreview.style.display = "block";
+
+              // 如果有产品图片，立即更新布局
+              if (sourceImages.length > 0) {
+                updateLayout();
+              }
+            };
+          };
+
+          reader.readAsDataURL(file);
+        }
+
+        // 處理上傳的文件
+        function handleFiles(files) {
+          if (files.length === 0) return;
+
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+
+            if (!file.type.match("image.*")) continue;
+
+            const reader = new FileReader();
+
+            reader.onload = function (e) {
+              const img = new Image();
+              img.src = e.target.result;
+
+              img.onload = function () {
+                // 保存原始圖片
+                sourceImages.push({
+                  original: img,
+                  processed: null,
+                  thumbnail: createThumbnail(img),
+                  name: file.name || `图片_${sourceImages.length + 1}`, // 保存文件名用于导出
+                });
+
+                // 顯示縮圖
+                updateThumbnails();
+
+                // 如果是第一張圖片，自動處理並顯示
+                if (sourceImages.length === 1) {
+                  selectedImageIndex = 0;
+                  processImage(0);
+                }
+              };
+            };
+
+            reader.readAsDataURL(file);
+          }
+        }
+
+        // 創建縮圖
+        function createThumbnail(img) {
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+
+          // 設置縮圖尺寸
+          const maxSize = 150;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxSize) {
+              height = height * (maxSize / width);
+              width = maxSize;
+            }
+          } else {
+            if (height > maxSize) {
+              width = width * (maxSize / height);
+              height = maxSize;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+
+          // 繪製縮圖
+          ctx.drawImage(img, 0, 0, width, height);
+
+          return canvas.toDataURL("image/jpeg");
+        }
+
+        // 更新縮圖顯示
+        function updateThumbnails() {
+          thumbnailsContainer.innerHTML = "";
+
+          sourceImages.forEach((item, index) => {
+            const thumbnail = document.createElement("div");
+            thumbnail.className =
+              "image-thumbnail" +
+              (index === selectedImageIndex ? " selected" : "");
+
+            const img = document.createElement("img");
+            img.src = item.thumbnail;
+            thumbnail.appendChild(img);
+
+            const removeBtn = document.createElement("button");
+            removeBtn.className = "remove-btn";
+            removeBtn.textContent = "×";
+            removeBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              sourceImages.splice(index, 1);
+
+              if (sourceImages.length === 0) {
+                selectedImageIndex = -1;
+                clearResultCanvas();
+                exportBtn.disabled = true;
+              } else if (selectedImageIndex === index) {
+                selectedImageIndex = 0;
+                processImage(0);
+              } else if (selectedImageIndex > index) {
+                selectedImageIndex--;
+              }
+
+              updateThumbnails();
+            });
+
+            // 添加文件名提示
+            const tooltip = document.createElement("div");
+            tooltip.className = "tooltip-text";
+            tooltip.textContent = item.name;
+            thumbnail.classList.add("tooltip");
+            thumbnail.appendChild(tooltip);
+
+            thumbnail.appendChild(removeBtn);
+
+            thumbnail.addEventListener("click", () => {
+              selectedImageIndex = index;
+              updateThumbnails();
+              processImage(index);
+            });
+
+            thumbnailsContainer.appendChild(thumbnail);
+          });
+
+          // 更新排版預覽
+          updateLayout();
+        }
+
+        // 清空結果畫布
+        function clearResultCanvas() {
+          ctx.clearRect(0, 0, resultCanvas.width, resultCanvas.height);
+
+          // 清除所有手動拖放的圖片元素
+          clearImageItems();
+        }
+
+        // 清除所有圖片元素
+        function clearImageItems() {
+          imageItems.forEach((item) => {
+            if (item.element && item.element.parentNode) {
+              item.element.parentNode.removeChild(item.element);
+            }
+          });
+          imageItems = [];
+          selectedItem = null;
+        }
+
+        // 處理圖片（裁剪）
+        function processImage(index) {
+          if (index < 0 || index >= sourceImages.length) return;
+
+          const img = sourceImages[index].original;
+
+          // 創建臨時畫布
+          const tempCanvas = document.createElement("canvas");
+          const tempCtx = tempCanvas.getContext("2d");
+
+          tempCanvas.width = img.width;
+          tempCanvas.height = img.height;
+
+          // 繪製原始圖片
+          tempCtx.drawImage(img, 0, 0);
+
+          // 自動裁剪（如果啟用）
+          let processedCanvas = tempCanvas;
+          if (cropBtn.classList.contains("active")) {
+            processedCanvas = autoCrop(tempCanvas);
+          }
+
+          // 保存處理後的圖片
+          const processedImg = new Image();
+          processedImg.src = processedCanvas.toDataURL();
+
+          processedImg.onload = function () {
+            // 儲存處理後的圖片
+            sourceImages[index].processed = processedImg;
+
+            // 更新排版
+            updateLayout();
+
+            // 啟用匯出按鈕
+            exportBtn.disabled = false;
+          };
+        }
+
+        // 自動裁剪函數 - 移除多餘空白區域
+        function autoCrop(canvas) {
+          const ctx = canvas.getContext("2d");
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const data = imageData.data;
+          const width = canvas.width;
+          const height = canvas.height;
+
+          // 查找非空白像素的邊界
+          let minX = width;
+          let minY = height;
+          let maxX = 0;
+          let maxY = 0;
+
+          // 定義空白像素的閾值
+          const threshold = 240; // 接近白色的閾值
+          const alphaCutoff = 10; // 接近透明的閾值
+
+          for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+              const index = (y * width + x) * 4;
+              const r = data[index];
+              const g = data[index + 1];
+              const b = data[index + 2];
+              const a = data[index + 3];
+
+              // 檢查像素是否不是空白(白色或接近透明)
+              if (
+                !(r > threshold && g > threshold && b > threshold) ||
+                a < alphaCutoff
+              ) {
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+              }
+            }
+          }
+
+          // 添加一些邊距
+          const padding = 10;
+          minX = Math.max(0, minX - padding);
+          minY = Math.max(0, minY - padding);
+          maxX = Math.min(width - 1, maxX + padding);
+          maxY = Math.min(height - 1, maxY + padding);
+
+          // 如果沒有找到非空白區域，返回原圖
+          if (minX >= maxX || minY >= maxY) {
+            return canvas;
+          }
+
+          // 創建新的裁剪後畫布
+          const croppedCanvas = document.createElement("canvas");
+          const croppedCtx = croppedCanvas.getContext("2d");
+
+          const croppedWidth = maxX - minX + 1;
+          const croppedHeight = maxY - minY + 1;
+
+          croppedCanvas.width = croppedWidth;
+          croppedCanvas.height = croppedHeight;
+
+          // 繪製裁剪後的圖片
+          croppedCtx.drawImage(
+            canvas,
+            minX,
+            minY,
+            croppedWidth,
+            croppedHeight,
+            0,
+            0,
+            croppedWidth,
+            croppedHeight
+          );
+
+          return croppedCanvas;
+        }
+
+        // 手动模式下的主图渲染函数
+        function renderMainImageInManualMode() {
+          if (!overlayCheckbox.checked || !mainImage) return;
+
+          // 清除之前的主图元素
+          const existingMainImg = document.querySelector(".main-image-overlay");
+          if (existingMainImg) {
+            existingMainImg.remove();
+          }
+
+          // 创建主图叠加元素
+          const mainImgOverlay = document.createElement("div");
+          mainImgOverlay.className = "main-image-overlay";
+          mainImgOverlay.style.position = "absolute";
+          mainImgOverlay.style.width = "1160px";
+          mainImgOverlay.style.height = "1160px";
+          mainImgOverlay.style.left = "0px";
+          mainImgOverlay.style.top = "0px";
+          mainImgOverlay.style.pointerEvents = "none";
+          mainImgOverlay.style.zIndex = "999";
+          mainImgOverlay.style.opacity = "0.9";
+
+          const mainImgElement = document.createElement("img");
+          mainImgElement.src = mainImage.src;
+          mainImgElement.style.width = "100%";
+          mainImgElement.style.height = "100%";
+          mainImgElement.style.objectFit = "contain";
+
+          mainImgOverlay.appendChild(mainImgElement);
+          resultContainer.appendChild(mainImgOverlay);
+        }
+
+        // 更新排版
+        function updateLayout() {
+          if (canvasMode === "automatic") {
+            // 清除手動模式的元素
+            clearImageItems();
+
+            // 隐藏缩放控件
+            zoomControl.style.display = "none";
+
+            // 自動模式下繪製到 Canvas
+            clearResultCanvas();
+
+            if (selectedImageIndex < 0 || !sourceImages[selectedImageIndex])
+              return;
+
+            // 獲取已處理的圖片
+            const processedImages = sourceImages
+              .filter((item) => item.processed !== null)
+              .map((item) => item.processed);
+
+            if (processedImages.length === 0) return;
+
+            // 获取当前间距
+            spacingValue = parseInt(spacingSlider.value);
+
+            // 根據不同排版處理
+            switch (selectedLayout) {
+              case "single":
+                // 單張圖片
+                drawSingleImage(processedImages[0]);
+                break;
+              case "two":
+                // 兩張橫排
+                if (processedImages.length >= 2) {
+                  drawTwoInRow(processedImages.slice(0, 2));
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+              case "three":
+                // 橫排3個
+                if (processedImages.length >= 3) {
+                  drawThreeInRow(processedImages.slice(0, 3));
+                } else if (processedImages.length === 2) {
+                  drawTwoInRow(processedImages);
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+              case "one-two":
+                // 上1下2排列
+                if (processedImages.length >= 3) {
+                  drawOneOverTwo(processedImages.slice(0, 3));
+                } else if (processedImages.length === 2) {
+                  drawOneOverOne(processedImages);
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+              case "two-two":
+                // 2x2排列
+                if (processedImages.length >= 4) {
+                  drawTwoByTwo(processedImages.slice(0, 4));
+                } else if (processedImages.length === 3) {
+                  drawOneOverTwo(processedImages);
+                } else if (processedImages.length === 2) {
+                  drawTwoInRow(processedImages);
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+              case "two-three":
+                // 上2下3排列
+                if (processedImages.length >= 5) {
+                  drawTwoOverThree(processedImages.slice(0, 5));
+                } else if (processedImages.length === 4) {
+                  drawTwoByTwo(processedImages);
+                } else if (processedImages.length === 3) {
+                  drawThreeInRow(processedImages);
+                } else if (processedImages.length === 2) {
+                  drawTwoInRow(processedImages);
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+              case "three-three":
+                // 3x2排列
+                if (processedImages.length >= 6) {
+                  drawThreeByTwo(processedImages.slice(0, 6));
+                } else if (processedImages.length === 5) {
+                  drawTwoOverThree(processedImages);
+                } else if (processedImages.length === 4) {
+                  drawTwoByTwo(processedImages);
+                } else if (processedImages.length === 3) {
+                  drawThreeInRow(processedImages);
+                } else if (processedImages.length === 2) {
+                  drawTwoInRow(processedImages);
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+              case "vertical":
+                // 垂直排列
+                if (processedImages.length >= 3) {
+                  drawVertical(processedImages.slice(0, 3));
+                } else if (processedImages.length === 2) {
+                  drawTwoVertical(processedImages);
+                } else {
+                  drawSingleImage(processedImages[0]);
+                }
+                break;
+            }
+
+            // 如果选择了叠加主图且主图存在，绘制主图
+            if (overlayCheckbox.checked && mainImage) {
+              drawMainImageOverlay();
+            }
+          } else {
+            // 手動模式下，使用可拖放的元素
+            createDraggableImages();
+
+            // 手动模式下也需要支持主图叠加
+            if (overlayCheckbox.checked && mainImage) {
+              // 创建主图叠加元素或直接绘制到画布
+              setTimeout(() => {
+                renderMainImageInManualMode();
+              }, 100);
+            }
+
+            // 显示缩放控件
+            zoomControl.style.display = "flex";
+          }
+        }
+
+        // 绘制主图叠加
+        function drawMainImageOverlay() {
+          if (!mainImage) return;
+
+          // 保存当前画布状态
+          ctx.save();
+
+          // 设置叠加透明度（可选）
+          ctx.globalAlpha = 0.9;
+
+          // 主图固定为1160x1160
+          const mainImageSize = 1160;
+
+          // 计算主图在画布上的位置（居中）
+          const x = (resultCanvas.width - mainImageSize) / 2;
+          const y = (resultCanvas.height - mainImageSize) / 2;
+
+          // 绘制主图
+          ctx.drawImage(mainImage, x, y, mainImageSize, mainImageSize);
+
+          // 恢复画布状态
+          ctx.restore();
+        }
+
+        // 創建可拖放的圖片元素 - 修复版本
+        function createDraggableImages() {
+          // 清除已有的圖片元素
+          clearImageItems();
+
+          // 清除畫布
+          clearResultCanvas();
+
+          // 獲取已處理的圖片
+          const processedImages = sourceImages
+            .filter((item) => item.processed !== null)
+            .map((item, index) => {
+              // 将文件名添加到processed对象中
+              return {
+                img: item.processed,
+                name: item.name,
+              };
+            });
+
+          if (processedImages.length === 0) return;
+
+          // 获取当前间距
+          spacingValue = parseInt(spacingSlider.value);
+
+          // 先執行一次自動排版以獲取初始位置
+          let positions = [];
+          switch (selectedLayout) {
+            case "single":
+              positions = calculateSinglePosition(processedImages[0].img);
+              break;
+            case "two":
+              positions = calculateTwoPositions(
+                processedImages.slice(0, 2).map((item) => item.img)
+              );
+              break;
+            case "three":
+              positions = calculateThreePositions(
+                processedImages.slice(0, 3).map((item) => item.img)
+              );
+              break;
+            case "one-two":
+              positions = calculateOneOverTwoPositions(
+                processedImages.slice(0, 3).map((item) => item.img)
+              );
+              break;
+            case "two-two":
+              positions = calculateTwoByTwoPositions(
+                processedImages.slice(0, 4).map((item) => item.img)
+              );
+              break;
+            case "two-three":
+              positions = calculateTwoOverThreePositions(
+                processedImages.slice(0, 5).map((item) => item.img)
+              );
+              break;
+            case "three-three":
+              positions = calculateThreeByTwoPositions(
+                processedImages.slice(0, 6).map((item) => item.img)
+              );
+              break;
+            case "vertical":
+              positions = calculateVerticalPositions(
+                processedImages.slice(0, 3).map((item) => item.img)
+              );
+              break;
+            default:
+              positions = calculateSinglePosition(processedImages[0].img);
+          }
+
+          // 根據排版數量，截取所需圖片和位置
+          const maxImages = Math.min(processedImages.length, positions.length);
+
+          // 創建可拖動元素
+          for (let i = 0; i < maxImages; i++) {
+            const imageObj = processedImages[i];
+            const img = imageObj.img;
+            const fileName = imageObj.name;
+            const position = positions[i];
+
+            // 創建圖片容器
+            const imgItem = document.createElement("div");
+            imgItem.className = "image-item";
+            imgItem.style.width = (position.width || 100) + "px";
+            imgItem.style.height = (position.height || 100) + "px";
+            imgItem.style.left = (position.x || 0) + "px";
+            imgItem.style.top = (position.y || 0) + "px";
+
+            // 创建文件名标签
+            const nameLabel = document.createElement("div");
+            nameLabel.style.position = "absolute";
+            nameLabel.style.bottom = "5px";
+            nameLabel.style.left = "5px";
+            nameLabel.style.padding = "2px 5px";
+            nameLabel.style.background = "rgba(0,0,0,0.5)";
+            nameLabel.style.color = "white";
+            nameLabel.style.fontSize = "10px";
+            nameLabel.style.borderRadius = "3px";
+            nameLabel.style.pointerEvents = "none"; // 不干扰拖拽
+            nameLabel.textContent = fileName;
+
+            // 創建圖片元素
+            const imgElement = document.createElement("img");
+            imgElement.src = img.src;
+            imgElement.style.width = "100%";
+            imgElement.style.height = "100%";
+            imgElement.style.objectFit = "contain";
+            imgElement.draggable = false; // 防止默認拖拽行為
+
+            // 添加調整大小的把手
+            const resizeHandle = document.createElement("div");
+            resizeHandle.className = "resize-handle";
+
+            // 添加到DOM
+            imgItem.appendChild(imgElement);
+            imgItem.appendChild(nameLabel);
+            imgItem.appendChild(resizeHandle);
+            resultContainer.appendChild(imgItem);
+
+            // 添加到數組存儲 - 保存完整信息
+            const itemData = {
+              element: imgItem,
+              img: img,
+              position: position,
+              originalWidth: position.width || 100,
+              originalHeight: position.height || 100,
+              locked: false,
+              name: fileName,
+              index: i, // 添加索引以便识别
+            };
+            imageItems.push(itemData);
+
+            // 添加點擊選擇事件
+            imgItem.addEventListener("mousedown", function (e) {
+              // 如果元素被锁定，则不允许拖拽和调整大小
+              const currentItem = imageItems.find(
+                (item) => item.element === imgItem
+              );
+              if (currentItem && currentItem.locked) {
+                return;
+              }
+
+              // 防止與調整大小衝突
+              if (e.target === resizeHandle) return;
+
+              // 使用通用选择函数
+              if (selectImageItem(currentItem)) {
+                // 记录操作历史
+                saveOperation({
+                  type: "select",
+                  itemIndex: imageItems.findIndex(
+                    (item) => item.element === imgItem
+                  ),
+                });
+              }
+
+              // 記錄初始位置
+              isDragging = true;
+              startX = e.clientX;
+              startY = e.clientY;
+              startLeft = parseInt(imgItem.style.left) || 0;
+              startTop = parseInt(imgItem.style.top) || 0;
+
+              e.preventDefault();
+            });
+
+            // 調整大小事件
+            resizeHandle.addEventListener("mousedown", function (e) {
+              // 如果元素被锁定，则不允许调整大小
+              const currentItem = imageItems.find(
+                (item) => item.element === imgItem
+              );
+              if (currentItem && currentItem.locked) {
+                return;
+              }
+
+              // 使用通用选择函数
+              selectImageItem(currentItem);
+
+              // 记录调整大小前的尺寸（用于操作历史）
+              const beforeWidth = parseInt(imgItem.style.width) || 100;
+              const beforeHeight = parseInt(imgItem.style.height) || 100;
+
+              isResizing = true;
+              startX = e.clientX;
+              startY = e.clientY;
+              startWidth = parseInt(imgItem.style.width) || 100;
+              startHeight = parseInt(imgItem.style.height) || 100;
+
+              // 在鼠标释放时保存调整大小操作
+              const handleMouseUpResize = function () {
+                if (isResizing) {
+                  const afterWidth = parseInt(imgItem.style.width) || 100;
+                  const afterHeight = parseInt(imgItem.style.height) || 100;
+
+                  // 只有当尺寸实际改变时才保存历史
+                  if (
+                    beforeWidth !== afterWidth ||
+                    beforeHeight !== afterHeight
+                  ) {
+                    saveOperation({
+                      type: "resize",
+                      itemIndex: imageItems.findIndex(
+                        (item) => item.element === imgItem
+                      ),
+                      beforeSize: { width: beforeWidth, height: beforeHeight },
+                      afterSize: { width: afterWidth, height: afterHeight },
+                    });
+                  }
+
+                  // 更新缩放滑块值
+                  if (selectedItem) {
+                    const currentWidth = parseInt(imgItem.style.width) || 100;
+                    const originalWidth = selectedItem.originalWidth;
+                    const zoomPercent = Math.round(
+                      (currentWidth / originalWidth) * 100
+                    );
+                    zoomSlider.value = zoomPercent;
+                    zoomValue.textContent = zoomPercent + "%";
+                  }
+
+                  isResizing = false;
+                  document.removeEventListener("mouseup", handleMouseUpResize);
+                }
+              };
+
+              document.addEventListener("mouseup", handleMouseUpResize);
+
+              e.stopPropagation();
+              e.preventDefault();
+            });
+          }
+
+          // 添加全局事件處理拖動和調整大小
+          document.addEventListener("mousemove", handleMouseMove);
+          document.addEventListener("mouseup", handleMouseUp);
+
+          // 添加主图叠加的实时预览更新
+          if (overlayCheckbox.checked && mainImage) {
+            renderMainImageInManualMode();
+          }
+
+          // 自动选择第一个图片
+          if (imageItems.length > 0) {
+            selectImageItem(0);
+          }
+        }
+
+        // 處理鼠標移動 - 修复版本
+        function handleMouseMove(e) {
+          if (!selectedItem || !selectedItem.element || selectedItem.locked)
+            return;
+
+          const element = selectedItem.element;
+
+          if (isDragging) {
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            // 移動選中的元素
+            const newLeft = startLeft + dx;
+            const newTop = startTop + dy;
+
+            // 確保圖片不會移出畫布
+            const containerRect = resultContainer.getBoundingClientRect();
+            const elementWidth = parseInt(element.style.width) || 100;
+            const elementHeight = parseInt(element.style.height) || 100;
+
+            const maxLeft = containerRect.width - elementWidth;
+            const maxTop = containerRect.height - elementHeight;
+
+            element.style.left = Math.max(0, Math.min(newLeft, maxLeft)) + "px";
+            element.style.top = Math.max(0, Math.min(newTop, maxTop)) + "px";
+
+            // 添加视觉反馈
+            element.style.opacity = "0.8";
+          } else if (isResizing) {
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            // 計算新尺寸，同時保持縱橫比
+            const originalAspectRatio =
+              selectedItem.img.width / selectedItem.img.height;
+
+            let newWidth = Math.max(50, startWidth + dx);
+            let newHeight = newWidth / originalAspectRatio;
+
+            // 限制最小尺寸
+            newWidth = Math.max(50, newWidth);
+            newHeight = Math.max(50, newHeight);
+
+            // 確保不會超出容器
+            const containerRect = resultContainer.getBoundingClientRect();
+            const elementLeft = parseInt(element.style.left) || 0;
+            const elementTop = parseInt(element.style.top) || 0;
+
+            if (elementLeft + newWidth > containerRect.width) {
+              newWidth = containerRect.width - elementLeft;
+              newHeight = newWidth / originalAspectRatio;
+            }
+
+            if (elementTop + newHeight > containerRect.height) {
+              newHeight = containerRect.height - elementTop;
+              newWidth = newHeight * originalAspectRatio;
+            }
+
+            // 應用新尺寸
+            element.style.width = newWidth + "px";
+            element.style.height = newHeight + "px";
+
+            // 添加视觉反馈
+            element.style.opacity = "0.8";
+          }
+        }
+
+        // 處理鼠標釋放
+        function handleMouseUp() {
+          if (selectedItem && selectedItem.element) {
+            // 恢复正常不透明度
+            selectedItem.element.style.opacity = "1";
+
+            // 如果正在拖动，保存操作历史
+            if (isDragging) {
+              const element = selectedItem.element;
+              const itemIndex = imageItems.findIndex(
+                (item) => item === selectedItem
+              );
+
+              // 只有当位置实际改变时才保存历史
+              if (
+                startLeft !== parseInt(element.style.left) ||
+                startTop !== parseInt(element.style.top)
+              ) {
+                saveOperation({
+                  type: "move",
+                  itemIndex: itemIndex,
+                  beforePosition: { left: startLeft, top: startTop },
+                  afterPosition: {
+                    left: parseInt(element.style.left) || 0,
+                    top: parseInt(element.style.top) || 0,
+                  },
+                });
+              }
+            }
+          }
+
+          isDragging = false;
+          isResizing = false;
+        }
+
+        // 锁定元素
+        function lockSelectedItem() {
+          if (!selectedItem) return;
+
+          selectedItem.locked = true;
+          selectedItem.element.classList.add("locked");
+
+          // 记录操作历史
+          saveOperation({
+            type: "lock",
+            itemIndex: imageItems.findIndex((item) => item === selectedItem),
+            locked: true,
+          });
+        }
+
+        // 解锁所有元素
+        function unlockAllItems() {
+          let hasLockedItems = false;
+
+          imageItems.forEach((item) => {
+            if (item.locked) {
+              hasLockedItems = true;
+              item.locked = false;
+              item.element.classList.remove("locked");
+            }
+          });
+
+          if (hasLockedItems) {
+            // 记录操作历史
+            saveOperation({
+              type: "unlockAll",
+            });
+          }
+        }
+
+        // 操作历史记录相关函数
+        function saveOperation(operation) {
+          // 清除当前位置之后的历史记录
+          if (currentHistoryIndex < operationHistory.length - 1) {
+            operationHistory = operationHistory.slice(
+              0,
+              currentHistoryIndex + 1
+            );
+          }
+
+          operationHistory.push(operation);
+          currentHistoryIndex = operationHistory.length - 1;
+
+          // 更新撤销/重做按钮状态
+          updateHistoryButtons();
+        }
+
+        function undoOperation() {
+          if (currentHistoryIndex >= 0) {
+            const operation = operationHistory[currentHistoryIndex];
+            applyReverseOperation(operation);
+            currentHistoryIndex--;
+            updateHistoryButtons();
+          }
+        }
+
+        function redoOperation() {
+          if (currentHistoryIndex < operationHistory.length - 1) {
+            currentHistoryIndex++;
+            const operation = operationHistory[currentHistoryIndex];
+            applyOperation(operation);
+            updateHistoryButtons();
+          }
+        }
+
+        function updateHistoryButtons() {
+          undoBtn.disabled = currentHistoryIndex < 0;
+          redoBtn.disabled = currentHistoryIndex >= operationHistory.length - 1;
+        }
+
+        // 应用反向操作（撤销）
+        function applyReverseOperation(operation) {
+          if (!operation) return;
+
+          switch (operation.type) {
+            case "move":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                const item = imageItems[operation.itemIndex];
+                if (item && item.element) {
+                  item.element.style.left =
+                    operation.beforePosition.left + "px";
+                  item.element.style.top = operation.beforePosition.top + "px";
+                }
+              }
+              break;
+
+            case "resize":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                const item = imageItems[operation.itemIndex];
+                if (item && item.element) {
+                  item.element.style.width = operation.beforeSize.width + "px";
+                  item.element.style.height =
+                    operation.beforeSize.height + "px";
+
+                  // 更新缩放滑块值
+                  if (selectedItem === item) {
+                    const zoomPercent = Math.round(
+                      (operation.beforeSize.width / item.originalWidth) * 100
+                    );
+                    zoomSlider.value = zoomPercent;
+                    zoomValue.textContent = zoomPercent + "%";
+                  }
+                }
+              }
+              break;
+
+            case "select":
+              // 选择不需要反向操作，但保持在历史中
+              break;
+
+            case "lock":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                const item = imageItems[operation.itemIndex];
+                if (item && item.element) {
+                  item.locked = false;
+                  item.element.classList.remove("locked");
+                }
+              }
+              break;
+
+            case "unlockAll":
+              // 重新锁定所有之前锁定的项目
+              imageItems.forEach((item, index) => {
+                if (
+                  operationHistory.some(
+                    (op) =>
+                      op.type === "lock" &&
+                      op.itemIndex === index &&
+                      currentHistoryIndex > operationHistory.indexOf(op)
+                  )
+                ) {
+                  item.locked = true;
+                  item.element.classList.add("locked");
+                }
+              });
+              break;
+          }
+        }
+
+        // 应用操作（重做）
+        function applyOperation(operation) {
+          if (!operation) return;
+
+          switch (operation.type) {
+            case "move":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                const item = imageItems[operation.itemIndex];
+                if (item && item.element) {
+                  item.element.style.left = operation.afterPosition.left + "px";
+                  item.element.style.top = operation.afterPosition.top + "px";
+                }
+              }
+              break;
+
+            case "resize":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                const item = imageItems[operation.itemIndex];
+                if (item && item.element) {
+                  item.element.style.width = operation.afterSize.width + "px";
+                  item.element.style.height = operation.afterSize.height + "px";
+
+                  // 更新缩放滑块值
+                  if (selectedItem === item) {
+                    const zoomPercent = Math.round(
+                      (operation.afterSize.width / item.originalWidth) * 100
+                    );
+                    zoomSlider.value = zoomPercent;
+                    zoomValue.textContent = zoomPercent + "%";
+                  }
+                }
+              }
+              break;
+
+            case "select":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                // 选择指定项目
+                selectImageItem(operation.itemIndex);
+              }
+              break;
+
+            case "lock":
+              if (
+                operation.itemIndex >= 0 &&
+                operation.itemIndex < imageItems.length
+              ) {
+                const item = imageItems[operation.itemIndex];
+                if (item && item.element) {
+                  item.locked = true;
+                  item.element.classList.add("locked");
+                }
+              }
+              break;
+
+            case "unlockAll":
+              // 解锁所有锁定的项目
+              imageItems.forEach((item) => {
+                item.locked = false;
+                if (item.element) {
+                  item.element.classList.remove("locked");
+                }
+              });
+              break;
+          }
+        }
+
+        // 计算单张图片位置
+        function calculateSinglePosition(img) {
+          const maxWidth = resultCanvas.width * 0.9;
+          const maxHeight = resultCanvas.height * 0.9;
+
+          let width = img.width;
+          let height = img.height;
+
+          // 调整尺寸以适应画布
+          if (width > maxWidth) {
+            height = height * (maxWidth / width);
+            width = maxWidth;
+          }
+
+          if (height > maxHeight) {
+            width = width * (maxHeight / height);
+            height = maxHeight;
+          }
+
+          // 居中位置
+          const x = (resultCanvas.width - width) / 2;
+          const y = (resultCanvas.height - height) / 2;
+
+          return [{ x, y, width, height }];
+        }
+
+        // 計算兩張橫排位置
+        function calculateTwoPositions(images) {
+          const positions = [];
+          const maxWidth = resultCanvas.width * 0.44;
+          const maxHeight = resultCanvas.height * 0.9;
+          const gap = spacingValue;
+
+          for (let i = 0; i < Math.min(2, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            const x =
+              i === 0
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y = (resultCanvas.height - height) / 2;
+
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 计算三张横排位置
+        function calculateThreePositions(images) {
+          const positions = [];
+          const maxWidth = resultCanvas.width * 0.29;
+          const maxHeight = resultCanvas.height * 0.9;
+          const gap = spacingValue;
+
+          for (let i = 0; i < Math.min(3, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            let x;
+            if (i === 0) {
+              x = resultCanvas.width / 2 - width - gap - (maxWidth + gap) / 2;
+            } else if (i === 1) {
+              x = (resultCanvas.width - width) / 2;
+            } else {
+              x = resultCanvas.width / 2 + gap / 2 + (maxWidth + gap) / 2;
+            }
+
+            const y = (resultCanvas.height - height) / 2;
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 计算上1下2排列位置
+        function calculateOneOverTwoPositions(images) {
+          const positions = [];
+
+          if (images.length > 0) {
+            const topImg = images[0];
+            const topMaxWidth = resultCanvas.width * 0.9;
+            const topMaxHeight = resultCanvas.height * 0.55;
+
+            let topWidth = topImg.width;
+            let topHeight = topImg.height;
+
+            if (topWidth > topMaxWidth) {
+              topHeight = topHeight * (topMaxWidth / topWidth);
+              topWidth = topMaxWidth;
+            }
+
+            if (topHeight > topMaxHeight) {
+              topWidth = topWidth * (topMaxHeight / topHeight);
+              topHeight = topMaxHeight;
+            }
+
+            const topX = (resultCanvas.width - topWidth) / 2;
+            const topY = (resultCanvas.height * 0.5 - topHeight) / 2;
+
+            positions.push({
+              x: topX,
+              y: topY,
+              width: topWidth,
+              height: topHeight,
+            });
+          }
+
+          const bottomMaxWidth = resultCanvas.width * 0.44;
+          const bottomMaxHeight = resultCanvas.height * 0.4;
+          const gap = spacingValue;
+
+          for (let i = 1; i < Math.min(3, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > bottomMaxWidth) {
+              height = height * (bottomMaxWidth / width);
+              width = bottomMaxWidth;
+            }
+
+            if (height > bottomMaxHeight) {
+              width = width * (bottomMaxHeight / height);
+              height = bottomMaxHeight;
+            }
+
+            const x =
+              i === 1
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y =
+              resultCanvas.height * 0.6 + (bottomMaxHeight - height) / 2;
+
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 计算2x2位置
+        function calculateTwoByTwoPositions(images) {
+          const positions = [];
+          const maxWidth = resultCanvas.width * 0.44;
+          const maxHeight = resultCanvas.height * 0.44;
+          const gap = spacingValue;
+
+          for (let i = 0; i < Math.min(4, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            const row = Math.floor(i / 2);
+            const col = i % 2;
+
+            const x =
+              col === 0
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y =
+              row === 0
+                ? resultCanvas.height / 2 - height - gap / 2
+                : resultCanvas.height / 2 + gap / 2;
+
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 计算上2下3位置
+        function calculateTwoOverThreePositions(images) {
+          const positions = [];
+          const topMaxWidth = resultCanvas.width * 0.44;
+          const topMaxHeight = resultCanvas.height * 0.44;
+          const gap = spacingValue;
+
+          for (let i = 0; i < Math.min(2, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > topMaxWidth) {
+              height = height * (topMaxWidth / width);
+              width = topMaxWidth;
+            }
+
+            if (height > topMaxHeight) {
+              width = width * (topMaxHeight / height);
+              height = topMaxHeight;
+            }
+
+            const x =
+              i === 0
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y = resultCanvas.height * 0.25 - height / 2;
+
+            positions.push({ x, y, width, height });
+          }
+
+          const bottomMaxWidth = resultCanvas.width * 0.29;
+          const bottomMaxHeight = resultCanvas.height * 0.44;
+
+          for (let i = 2; i < Math.min(5, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > bottomMaxWidth) {
+              height = height * (bottomMaxWidth / width);
+              width = bottomMaxWidth;
+            }
+
+            if (height > bottomMaxHeight) {
+              width = width * (bottomMaxHeight / height);
+              height = bottomMaxHeight;
+            }
+
+            let x;
+            if (i === 2) {
+              x =
+                resultCanvas.width / 2 -
+                width -
+                gap -
+                (bottomMaxWidth + gap) / 2;
+            } else if (i === 3) {
+              x = (resultCanvas.width - width) / 2;
+            } else {
+              x = resultCanvas.width / 2 + gap / 2 + (bottomMaxWidth + gap) / 2;
+            }
+
+            const y = resultCanvas.height * 0.75 - height / 2;
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 计算3x2位置
+        function calculateThreeByTwoPositions(images) {
+          const positions = [];
+          const maxWidth = resultCanvas.width * 0.29;
+          const maxHeight = resultCanvas.height * 0.44;
+          const gap = spacingValue;
+
+          for (let i = 0; i < Math.min(6, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            const row = Math.floor(i / 3);
+            const col = i % 3;
+
+            let x;
+            if (col === 0) {
+              x = resultCanvas.width / 2 - width - gap - (maxWidth + gap) / 2;
+            } else if (col === 1) {
+              x = (resultCanvas.width - width) / 2;
+            } else {
+              x = resultCanvas.width / 2 + gap / 2 + (maxWidth + gap) / 2;
+            }
+
+            const y =
+              row === 0
+                ? resultCanvas.height / 2 - height - gap / 2
+                : resultCanvas.height / 2 + gap / 2;
+
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 计算垂直排列位置
+        function calculateVerticalPositions(images) {
+          const positions = [];
+          const maxWidth = resultCanvas.width * 0.9;
+          const maxHeight = resultCanvas.height * 0.28;
+          const gap = spacingValue;
+
+          for (let i = 0; i < Math.min(3, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            const x = (resultCanvas.width - width) / 2;
+            const totalHeight =
+              maxHeight * images.length + gap * (images.length - 1);
+            const startY = (resultCanvas.height - totalHeight) / 2;
+            const y = startY + i * (maxHeight + gap);
+
+            positions.push({ x, y, width, height });
+          }
+
+          return positions;
+        }
+
+        // 绘制单张图片
+        function drawSingleImage(img) {
+          const maxWidth = resultCanvas.width * 0.9;
+          const maxHeight = resultCanvas.height * 0.9;
+
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = height * (maxWidth / width);
+            width = maxWidth;
+          }
+
+          if (height > maxHeight) {
+            width = width * (maxHeight / height);
+            height = maxHeight;
+          }
+
+          const x = (resultCanvas.width - width) / 2;
+          const y = (resultCanvas.height - height) / 2;
+
+          if (selectedBackground === "transparent") {
+            // 不绘制背景
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          ctx.drawImage(img, x, y, width, height);
+        }
+
+        // 繪製上1下1排列
+        function drawOneOverOne(images) {
+          const maxWidth = resultCanvas.width * 0.9;
+          const maxHeight = resultCanvas.height * 0.45;
+          const gap = spacingValue; // 使用间距设置
+
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          for (let i = 0; i < 2; i++) {
+            const img = images[i];
+
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 居中繪製
+            const x = (resultCanvas.width - width) / 2;
+            const y =
+              i === 0
+                ? resultCanvas.height / 2 - height - gap / 2
+                : resultCanvas.height / 2 + gap / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 繪製上1下2排列
+        function drawOneOverTwo(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          // 上面的圖片
+          const topImg = images[0];
+          const topMaxWidth = resultCanvas.width * 0.9;
+          const topMaxHeight = resultCanvas.height * 0.55;
+
+          let topWidth = topImg.width;
+          let topHeight = topImg.height;
+
+          // 調整尺寸以適應畫布
+          if (topWidth > topMaxWidth) {
+            topHeight = topHeight * (topMaxWidth / topWidth);
+            topWidth = topMaxWidth;
+          }
+
+          if (topHeight > topMaxHeight) {
+            topWidth = topWidth * (topMaxHeight / topHeight);
+            topHeight = topMaxHeight;
+          }
+
+          // 居中繪製
+          const topX = (resultCanvas.width - topWidth) / 2;
+          const topY = (resultCanvas.height * 0.5 - topHeight) / 2;
+
+          ctx.drawImage(topImg, topX, topY, topWidth, topHeight);
+
+          // 下面的兩張圖片
+          const bottomMaxWidth = resultCanvas.width * 0.44;
+          const bottomMaxHeight = resultCanvas.height * 0.4;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 1; i < 3; i++) {
+            const img = images[i];
+
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > bottomMaxWidth) {
+              height = height * (bottomMaxWidth / width);
+              width = bottomMaxWidth;
+            }
+
+            if (height > bottomMaxHeight) {
+              width = width * (bottomMaxHeight / height);
+              height = bottomMaxHeight;
+            }
+
+            // 繪製位置
+            const x =
+              i === 1
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y =
+              resultCanvas.height * 0.6 + (bottomMaxHeight - height) / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 繪製兩張橫排
+        function drawTwoInRow(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          const maxWidth = resultCanvas.width * 0.44;
+          const maxHeight = resultCanvas.height * 0.9;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < 2; i++) {
+            const img = images[i];
+
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 繪製位置
+            const x =
+              i === 0
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y = (resultCanvas.height - height) / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 繪製三張橫排
+        function drawThreeInRow(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          const maxWidth = resultCanvas.width * 0.29;
+          const maxHeight = resultCanvas.height * 0.9;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < 3; i++) {
+            const img = images[i];
+
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 計算x位置
+            let x;
+            if (i === 0) {
+              x = resultCanvas.width / 2 - width - gap - (maxWidth + gap) / 2;
+            } else if (i === 1) {
+              x = (resultCanvas.width - width) / 2;
+            } else {
+              x = resultCanvas.width / 2 + gap / 2 + (maxWidth + gap) / 2;
+            }
+
+            const y = (resultCanvas.height - height) / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 繪製2x2排列
+        function drawTwoByTwo(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          const maxWidth = resultCanvas.width * 0.44;
+          const maxHeight = resultCanvas.height * 0.44;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < 4; i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 計算位置
+            const row = Math.floor(i / 2);
+            const col = i % 2;
+
+            const x =
+              col === 0
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y =
+              row === 0
+                ? resultCanvas.height / 2 - height - gap / 2
+                : resultCanvas.height / 2 + gap / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 繪製上2下3排列
+        function drawTwoOverThree(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          // 上面兩張圖片
+          const topMaxWidth = resultCanvas.width * 0.44;
+          const topMaxHeight = resultCanvas.height * 0.44;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < 2; i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > topMaxWidth) {
+              height = height * (topMaxWidth / width);
+              width = topMaxWidth;
+            }
+
+            if (height > topMaxHeight) {
+              width = width * (topMaxHeight / height);
+              height = topMaxHeight;
+            }
+
+            // 計算位置
+            const x =
+              i === 0
+                ? resultCanvas.width / 2 - width - gap / 2
+                : resultCanvas.width / 2 + gap / 2;
+            const y = resultCanvas.height * 0.25 - height / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+
+          // 下面三張圖片
+          const bottomMaxWidth = resultCanvas.width * 0.29;
+          const bottomMaxHeight = resultCanvas.height * 0.44;
+
+          for (let i = 2; i < 5; i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > bottomMaxWidth) {
+              height = height * (bottomMaxWidth / width);
+              width = bottomMaxWidth;
+            }
+
+            if (height > bottomMaxHeight) {
+              width = width * (bottomMaxHeight / height);
+              height = bottomMaxHeight;
+            }
+
+            // 計算位置
+            let x;
+            if (i === 2) {
+              x =
+                resultCanvas.width / 2 -
+                width -
+                gap -
+                (bottomMaxWidth + gap) / 2;
+            } else if (i === 3) {
+              x = (resultCanvas.width - width) / 2;
+            } else {
+              x = resultCanvas.width / 2 + gap / 2 + (bottomMaxWidth + gap) / 2;
+            }
+
+            const y = resultCanvas.height * 0.75 - height / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 繪製3x2排列
+        function drawThreeByTwo(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          const maxWidth = resultCanvas.width * 0.29;
+          const maxHeight = resultCanvas.height * 0.44;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < 6; i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            // 調整尺寸以適應畫布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 計算位置
+            const row = Math.floor(i / 3);
+            const col = i % 3;
+
+            let x;
+            if (col === 0) {
+              x = resultCanvas.width / 2 - width - gap - (maxWidth + gap) / 2;
+            } else if (col === 1) {
+              x = (resultCanvas.width - width) / 2;
+            } else {
+              x = resultCanvas.width / 2 + gap / 2 + (maxWidth + gap) / 2;
+            }
+
+            const y =
+              row === 0
+                ? resultCanvas.height / 2 - height - gap / 2
+                : resultCanvas.height / 2 + gap / 2;
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 绘制垂直排列
+        function drawVertical(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          const maxWidth = resultCanvas.width * 0.9;
+          const maxHeight = resultCanvas.height * 0.28;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < Math.min(3, images.length); i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            // 调整尺寸以适应画布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 计算位置
+            const x = (resultCanvas.width - width) / 2;
+            const totalHeight = maxHeight * 3 + gap * 2; // 3张图片和2个间隔
+            const startY = (resultCanvas.height - totalHeight) / 2;
+            const y = startY + i * (maxHeight + gap);
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 绘制两张垂直排列
+        function drawTwoVertical(images) {
+          // 绘制背景
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色，默认为浅灰色
+            ctx.fillStyle = "#f5f5f5";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          const maxWidth = resultCanvas.width * 0.9;
+          const maxHeight = resultCanvas.height * 0.43;
+          const gap = spacingValue; // 使用间距设置
+
+          for (let i = 0; i < 2; i++) {
+            const img = images[i];
+            let width = img.width;
+            let height = img.height;
+
+            // 调整尺寸以适应画布
+            if (width > maxWidth) {
+              height = height * (maxWidth / width);
+              width = maxWidth;
+            }
+
+            if (height > maxHeight) {
+              width = width * (maxHeight / height);
+              height = maxHeight;
+            }
+
+            // 计算位置
+            const x = (resultCanvas.width - width) / 2;
+            const totalHeight = maxHeight * 2 + gap;
+            const startY = (resultCanvas.height - totalHeight) / 2;
+            const y = startY + i * (maxHeight + gap);
+
+            ctx.drawImage(img, x, y, width, height);
+          }
+        }
+
+        // 工具按钮事件
+        cropBtn.addEventListener("click", () => {
+          cropBtn.classList.toggle("active");
+          if (selectedImageIndex >= 0) {
+            processImage(selectedImageIndex);
+          }
+        });
+
+        resetBtn.addEventListener("click", () => {
+          if (selectedImageIndex >= 0) {
+            // 重置为原始图片
+            sourceImages[selectedImageIndex].processed = null;
+
+            // 重新处理图片
+            processImage(selectedImageIndex);
+          }
+        });
+
+        // 锁定按钮
+        lockBtn.addEventListener("click", () => {
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          lockSelectedItem();
+        });
+
+        // 解锁按钮
+        unlockBtn.addEventListener("click", () => {
+          if (canvasMode === "manual") {
+            unlockAllItems();
+          }
+        });
+
+        // 排版选择事件
+        layoutOptions.forEach((option) => {
+          option.addEventListener("click", () => {
+            // 移除所有active类别
+            layoutOptions.forEach((opt) => opt.classList.remove("active"));
+
+            // 添加active类别
+            option.classList.add("active");
+
+            // 更新选择的排版方式
+            selectedLayout = option.dataset.layout;
+
+            // 更新排版
+            updateLayout();
+
+            // 重置历史记录
+            operationHistory = [];
+            currentHistoryIndex = -1;
+            updateHistoryButtons();
+          });
+        });
+
+        // 撤销/重做按钮事件
+        undoBtn.addEventListener("click", undoOperation);
+        redoBtn.addEventListener("click", redoOperation);
+
+        // 质量选择
+        qualityOptions.forEach((option) => {
+          option.addEventListener("click", () => {
+            // 移除所有active类别
+            qualityOptions.forEach((opt) => opt.classList.remove("active"));
+
+            // 添加active类别
+            option.classList.add("active");
+
+            // 更新选择的质量
+            selectedQuality = option.dataset.quality;
+          });
+        });
+
+        // 背景选择
+        backgroundOptions.forEach((option) => {
+          option.addEventListener("click", () => {
+            // 移除所有active类别
+            backgroundOptions.forEach((opt) => opt.classList.remove("active"));
+
+            // 添加active类别
+            option.classList.add("active");
+
+            // 更新选择的背景类型
+            selectedBackground = option.dataset.background;
+
+            // 如果是自定义背景，弹出颜色选择器
+            if (selectedBackground === "custom") {
+              const colorPicker = document.createElement("input");
+              colorPicker.type = "color";
+              colorPicker.value = "#f5f5f5"; // 默认浅灰色
+              colorPicker.style.position = "absolute";
+              colorPicker.style.left = "-1000px"; // 隐藏实际元素，但允许弹出颜色选择器
+              document.body.appendChild(colorPicker);
+
+              colorPicker.click(); // 触发颜色选择器
+
+              colorPicker.addEventListener("change", function () {
+                document.querySelector(
+                  ".checkered-background"
+                ).style.backgroundImage = "none";
+                document.querySelector(
+                  ".checkered-background"
+                ).style.backgroundColor = this.value;
+                document.body.removeChild(this);
+
+                // 立即更新显示
+                updateLayout();
+              });
+            } else if (selectedBackground === "transparent") {
+              // 恢复棋盘格背景
+              document.querySelector(
+                ".checkered-background"
+              ).style.backgroundImage =
+                "linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)";
+              document.querySelector(
+                ".checkered-background"
+              ).style.backgroundColor = "transparent";
+            } else {
+              // 白色背景
+              document.querySelector(
+                ".checkered-background"
+              ).style.backgroundImage = "none";
+              document.querySelector(
+                ".checkered-background"
+              ).style.backgroundColor = "white";
+            }
+
+            // 立即更新显示
+            updateLayout();
+          });
+        });
+
+        // 格式选择
+        formatOptions.forEach((option) => {
+          option.addEventListener("click", () => {
+            // 移除所有active类别
+            formatOptions.forEach((opt) => opt.classList.remove("active"));
+
+            // 添加active类别
+            option.classList.add("active");
+
+            // 更新选择的格式
+            selectedFormat = option.dataset.format;
+          });
+        });
+
+        // 缩放滑块事件 - 修复版本
+        zoomSlider.addEventListener("input", () => {
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 切换到手动模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+            return; // 创建拖动元素后会自动选择第一个
+          }
+
+          const element = selectedItem.element;
+          const originalWidth = selectedItem.originalWidth;
+          const originalHeight = selectedItem.originalHeight;
+          const zoomFactor = parseInt(zoomSlider.value) / 100;
+
+          // 更新显示的缩放值
+          zoomValue.textContent = zoomSlider.value + "%";
+
+          // 记录缩放前的尺寸（用于操作历史）
+          const beforeWidth = parseInt(element.style.width) || 100;
+          const beforeHeight = parseInt(element.style.height) || 100;
+
+          // 计算新尺寸并应用
+          const newWidth = originalWidth * zoomFactor;
+          const newHeight = originalHeight * zoomFactor;
+
+          // 获取当前位置
+          const currentLeft = parseInt(element.style.left) || 0;
+          const currentTop = parseInt(element.style.top) || 0;
+
+          // 计算缩放中心点偏移，保持图片中心位置不变
+          const widthDiff = newWidth - beforeWidth;
+          const heightDiff = newHeight - beforeHeight;
+          const newLeft = currentLeft - widthDiff / 2;
+          const newTop = currentTop - heightDiff / 2;
+
+          // 确保不会超出容器
+          const containerRect = resultContainer.getBoundingClientRect();
+          let appliedWidth = newWidth;
+          let appliedHeight = newHeight;
+          let appliedLeft = Math.max(0, newLeft);
+          let appliedTop = Math.max(0, newTop);
+
+          // 调整位置确保不超出右边和下边
+          if (appliedLeft + appliedWidth > containerRect.width) {
+            appliedLeft = containerRect.width - appliedWidth;
+          }
+          if (appliedTop + appliedHeight > containerRect.height) {
+            appliedTop = containerRect.height - appliedHeight;
+          }
+
+          // 应用新尺寸和位置
+          element.style.width = appliedWidth + "px";
+          element.style.height = appliedHeight + "px";
+          element.style.left = appliedLeft + "px";
+          element.style.top = appliedTop + "px";
+
+          // 保存操作历史
+          if (beforeWidth !== appliedWidth || beforeHeight !== appliedHeight) {
+            saveOperation({
+              type: "resize",
+              itemIndex: imageItems.findIndex((item) => item === selectedItem),
+              beforeSize: { width: beforeWidth, height: beforeHeight },
+              afterSize: { width: appliedWidth, height: appliedHeight },
+            });
+          }
+        });
+
+        // 间距滑块事件
+        spacingSlider.addEventListener("input", () => {
+          // 更新显示的间距值
+          spacingValueElement.textContent = spacingSlider.value + "px";
+
+          // 更新间距变量
+          spacingValue = parseInt(spacingSlider.value);
+
+          // 立即更新布局
+          updateLayout();
+        });
+
+        // 图片控制按钮事件
+        arrangeAutoBtn.addEventListener("click", () => {
+          // 切换到自动模式
+          canvasMode = "automatic";
+          updateLayout();
+
+          // 重置历史记录
+          operationHistory = [];
+          currentHistoryIndex = -1;
+          updateHistoryButtons();
+        });
+
+        // 放大按钮 - 修复版本
+        zoomInBtn.addEventListener("click", () => {
+          // 切换到手动模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          // 如果没有选中项目，选择第一个
+          if (!selectedItem && imageItems.length > 0) {
+            selectImageItem(0);
+          }
+
+          // 如果元素被锁定，跳过操作
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 记录放大前的尺寸
+          const element = selectedItem.element;
+          const beforeWidth = parseInt(element.style.width) || 100;
+          const beforeHeight = parseInt(element.style.height) || 100;
+
+          // 放大选中的图片
+          const currentZoom = parseInt(zoomSlider.value) || 100;
+          const newZoom = Math.min(200, currentZoom + 10); // 每次增加10%，最大200%
+
+          zoomSlider.value = newZoom;
+          zoomValue.textContent = newZoom + "%";
+
+          // 计算新尺寸
+          const originalAspectRatio =
+            selectedItem.img.width / selectedItem.img.height;
+          const newWidth = selectedItem.originalWidth * (newZoom / 100);
+          const newHeight = newWidth / originalAspectRatio;
+
+          // 获取当前位置
+          const currentLeft = parseInt(element.style.left) || 0;
+          const currentTop = parseInt(element.style.top) || 0;
+
+          // 计算缩放中心点偏移
+          const widthDiff = newWidth - beforeWidth;
+          const heightDiff = newHeight - beforeHeight;
+          const newLeft = currentLeft - widthDiff / 2;
+          const newTop = currentTop - heightDiff / 2;
+
+          // 确保不会超出容器边界
+          const containerRect = resultContainer.getBoundingClientRect();
+          let appliedWidth = newWidth;
+          let appliedHeight = newHeight;
+          let appliedLeft = Math.max(0, newLeft);
+          let appliedTop = Math.max(0, newTop);
+
+          if (appliedLeft + appliedWidth > containerRect.width) {
+            appliedLeft = containerRect.width - appliedWidth;
+          }
+          if (appliedTop + appliedHeight > containerRect.height) {
+            appliedTop = containerRect.height - appliedHeight;
+          }
+
+          // 应用新尺寸和位置
+          element.style.width = appliedWidth + "px";
+          element.style.height = appliedHeight + "px";
+          element.style.left = appliedLeft + "px";
+          element.style.top = appliedTop + "px";
+
+          // 保存操作历史
+          saveOperation({
+            type: "resize",
+            itemIndex: imageItems.findIndex((item) => item === selectedItem),
+            beforeSize: { width: beforeWidth, height: beforeHeight },
+            afterSize: { width: appliedWidth, height: appliedHeight },
+          });
+        });
+
+        // 縮小按鈕 - 修复版本
+        zoomOutBtn.addEventListener("click", () => {
+          // 切換到手動模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          // 如果没有选中项目，选择第一个
+          if (!selectedItem && imageItems.length > 0) {
+            selectImageItem(0);
+          }
+
+          // 如果元素被锁定，跳过操作
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 记录缩小前的尺寸
+          const element = selectedItem.element;
+          const beforeWidth = parseInt(element.style.width) || 100;
+          const beforeHeight = parseInt(element.style.height) || 100;
+
+          // 缩小选中的图片
+          const currentZoom = parseInt(zoomSlider.value) || 100;
+          const newZoom = Math.max(50, currentZoom - 10); // 每次减少10%，最小50%
+
+          zoomSlider.value = newZoom;
+          zoomValue.textContent = newZoom + "%";
+
+          // 计算新尺寸
+          const originalAspectRatio =
+            selectedItem.img.width / selectedItem.img.height;
+          const newWidth = selectedItem.originalWidth * (newZoom / 100);
+          const newHeight = newWidth / originalAspectRatio;
+
+          // 获取当前位置
+          const currentLeft = parseInt(element.style.left) || 0;
+          const currentTop = parseInt(element.style.top) || 0;
+
+          // 计算缩放中心点偏移
+          const widthDiff = newWidth - beforeWidth;
+          const heightDiff = newHeight - beforeHeight;
+          const newLeft = currentLeft - widthDiff / 2;
+          const newTop = currentTop - heightDiff / 2;
+
+          // 应用新尺寸和位置
+          element.style.width = newWidth + "px";
+          element.style.height = newHeight + "px";
+          element.style.left = Math.max(0, newLeft) + "px";
+          element.style.top = Math.max(0, newTop) + "px";
+
+          // 保存操作历史
+          saveOperation({
+            type: "resize",
+            itemIndex: imageItems.findIndex((item) => item === selectedItem),
+            beforeSize: { width: beforeWidth, height: beforeHeight },
+            afterSize: { width: newWidth, height: newHeight },
+          });
+        });
+
+        // 移动按钮事件 - 修复版本
+        const moveStep = 10; // 每次移动的像素数
+
+        moveUpBtn.addEventListener("click", () => {
+          // 切換到手動模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          // 如果没有选中项目，选择第一个
+          if (!selectedItem && imageItems.length > 0) {
+            selectImageItem(0);
+          }
+
+          // 如果元素被锁定，跳过操作
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 上移選中的圖片
+          const element = selectedItem.element;
+          const currentTop = parseInt(element.style.top) || 0;
+          const beforeTop = currentTop;
+          const newTop = Math.max(0, currentTop - moveStep);
+
+          // 仅在位置发生变化时应用新位置
+          if (newTop !== beforeTop) {
+            element.style.top = newTop + "px";
+
+            // 保存操作历史
+            saveOperation({
+              type: "move",
+              itemIndex: imageItems.findIndex((item) => item === selectedItem),
+              beforePosition: {
+                left: parseInt(element.style.left) || 0,
+                top: beforeTop,
+              },
+              afterPosition: {
+                left: parseInt(element.style.left) || 0,
+                top: newTop,
+              },
+            });
+          }
+        });
+
+        moveDownBtn.addEventListener("click", () => {
+          // 切換到手動模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          // 如果没有选中项目，选择第一个
+          if (!selectedItem && imageItems.length > 0) {
+            selectImageItem(0);
+          }
+
+          // 如果元素被锁定，跳过操作
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 下移選中的圖片
+          const element = selectedItem.element;
+          const currentTop = parseInt(element.style.top) || 0;
+          const beforeTop = currentTop;
+          const containerRect = resultContainer.getBoundingClientRect();
+          const elementHeight = parseInt(element.style.height) || 100;
+          const newTop = Math.min(
+            containerRect.height - elementHeight,
+            currentTop + moveStep
+          );
+
+          // 仅在位置发生变化时应用新位置
+          if (newTop !== beforeTop) {
+            element.style.top = newTop + "px";
+
+            // 保存操作历史
+            saveOperation({
+              type: "move",
+              itemIndex: imageItems.findIndex((item) => item === selectedItem),
+              beforePosition: {
+                left: parseInt(element.style.left) || 0,
+                top: beforeTop,
+              },
+              afterPosition: {
+                left: parseInt(element.style.left) || 0,
+                top: newTop,
+              },
+            });
+          }
+        });
+
+        moveLeftBtn.addEventListener("click", () => {
+          // 切換到手動模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          // 如果没有选中项目，选择第一个
+          if (!selectedItem && imageItems.length > 0) {
+            selectImageItem(0);
+          }
+
+          // 如果元素被锁定，跳过操作
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 左移選中的圖片
+          const element = selectedItem.element;
+          const currentLeft = parseInt(element.style.left) || 0;
+          const beforeLeft = currentLeft;
+          const newLeft = Math.max(0, currentLeft - moveStep);
+
+          // 仅在位置发生变化时应用新位置
+          if (newLeft !== beforeLeft) {
+            element.style.left = newLeft + "px";
+
+            // 保存操作历史
+            saveOperation({
+              type: "move",
+              itemIndex: imageItems.findIndex((item) => item === selectedItem),
+              beforePosition: {
+                left: beforeLeft,
+                top: parseInt(element.style.top) || 0,
+              },
+              afterPosition: {
+                left: newLeft,
+                top: parseInt(element.style.top) || 0,
+              },
+            });
+          }
+        });
+
+        moveRightBtn.addEventListener("click", () => {
+          // 切換到手動模式
+          if (canvasMode === "automatic") {
+            canvasMode = "manual";
+            createDraggableImages();
+          }
+
+          // 如果没有选中项目，选择第一个
+          if (!selectedItem && imageItems.length > 0) {
+            selectImageItem(0);
+          }
+
+          // 如果元素被锁定，跳过操作
+          if (!selectedItem || selectedItem.locked) return;
+
+          // 右移選中的圖片
+          const element = selectedItem.element;
+          const currentLeft = parseInt(element.style.left) || 0;
+          const beforeLeft = currentLeft;
+          const containerRect = resultContainer.getBoundingClientRect();
+          const elementWidth = parseInt(element.style.width) || 100;
+          const newLeft = Math.min(
+            containerRect.width - elementWidth,
+            currentLeft + moveStep
+          );
+
+          // 仅在位置发生变化时应用新位置
+          if (newLeft !== beforeLeft) {
+            element.style.left = newLeft + "px";
+
+            // 保存操作历史
+            saveOperation({
+              type: "move",
+              itemIndex: imageItems.findIndex((item) => item === selectedItem),
+              beforePosition: {
+                left: beforeLeft,
+                top: parseInt(element.style.top) || 0,
+              },
+              afterPosition: {
+                left: newLeft,
+                top: parseInt(element.style.top) || 0,
+              },
+            });
+          }
+        });
+
+        // 從可拖動元素渲染到畫布 - 修复版本
+        function renderCanvasFromDraggableItems() {
+          // 清除畫布
+          ctx.clearRect(0, 0, resultCanvas.width, resultCanvas.height);
+
+          // 绘制背景（根据选择）
+          if (selectedBackground === "transparent") {
+            // 不绘制背景，保持透明
+          } else if (selectedBackground === "white") {
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          } else if (selectedBackground === "custom") {
+            // 使用自定义颜色
+            const bgColor =
+              document.querySelector(".checkered-background").style
+                .backgroundColor || "#f5f5f5";
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
+          }
+
+          // 繪製每個圖片（按照z-index排序）
+          // 先绘制非锁定的图片，再绘制锁定的图片，确保锁定的图片在上层
+          const unlocked = imageItems.filter((item) => !item.locked);
+          const locked = imageItems.filter((item) => item.locked);
+
+          // 按正确顺序绘制所有图片
+          [...unlocked, ...locked].forEach((item) => {
+            if (!item || !item.element || !item.img) return;
+
+            const element = item.element;
+            const img = item.img;
+
+            // 获取元素的实际位置和尺寸
+            const left = parseInt(element.style.left) || 0;
+            const top = parseInt(element.style.top) || 0;
+            const width = parseInt(element.style.width) || 100;
+            const height = parseInt(element.style.height) || 100;
+
+            // 保存当前状态
+            ctx.save();
+
+            try {
+              // 绘制图像到画布
+              ctx.drawImage(img, left, top, width, height);
+            } catch (e) {
+              console.error("图像绘制错误:", e);
+            }
+
+            // 恢复状态
+            ctx.restore();
+          });
+
+          // 手动模式下确保主图叠加到画布
+          if (overlayCheckbox.checked && mainImage) {
+            // 保存当前状态
+            ctx.save();
+            ctx.globalAlpha = 0.9;
+
+            const mainImageSize = 1160;
+            const x = (resultCanvas.width - mainImageSize) / 2;
+            const y = (resultCanvas.height - mainImageSize) / 2;
+
+            ctx.drawImage(mainImage, x, y, mainImageSize, mainImageSize);
+            ctx.restore();
+          }
+
+          // 如果选择了叠加主图且主图存在，绘制主图
+          if (overlayCheckbox.checked && mainImage) {
+            drawMainImageOverlay();
+          }
+        }
+
+        // 匯出按鈕事件 - 修复版本
+        exportBtn.addEventListener("click", () => {
+          // 防止短时间内多次点击导出按钮
+          const now = Date.now();
+          if (now - lastExportTime < 1000) {
+            alert("请等待上一次导出完成");
+            return;
+          }
+          lastExportTime = now;
+
+          // 创建临时画布用于导出
+          const exportCanvas = document.createElement("canvas");
+          exportCanvas.width = resultCanvas.width;
+          exportCanvas.height = resultCanvas.height;
+          const exportCtx = exportCanvas.getContext("2d");
+
+          if (canvasMode === "manual") {
+            // 手动模式：从可拖动元素创建最终图像
+            // 绘制背景
+            if (selectedBackground === "transparent") {
+              // 透明背景，不绘制
+            } else if (selectedBackground === "white") {
+              exportCtx.fillStyle = "white";
+              exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            } else if (selectedBackground === "custom") {
+              const bgColor =
+                document.querySelector(".checkered-background").style
+                  .backgroundColor || "#f5f5f5";
+              exportCtx.fillStyle = bgColor;
+              exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            }
+
+            // 绘制所有图片
+            const unlocked = imageItems.filter((item) => !item.locked);
+            const locked = imageItems.filter((item) => item.locked);
+
+            [...unlocked, ...locked].forEach((item) => {
+              if (!item || !item.element || !item.img) return;
+
+              const element = item.element;
+              const img = item.img;
+
+              const left = parseInt(element.style.left) || 0;
+              const top = parseInt(element.style.top) || 0;
+              const width = parseInt(element.style.width) || 100;
+              const height = parseInt(element.style.height) || 100;
+
+              exportCtx.drawImage(img, left, top, width, height);
+            });
+          } else {
+            // 自动模式：直接复制当前画布内容
+            exportCtx.drawImage(resultCanvas, 0, 0);
+          }
+
+          // 如果选择了叠加主图且主图存在，绘制主图
+          if (overlayCheckbox.checked && mainImage) {
+            // 主图固定为1160x1160
+            const mainImageSize = 1160;
+
+            // 计算主图在画布上的位置（居中）
+            const x = (exportCanvas.width - mainImageSize) / 2;
+            const y = (exportCanvas.height - mainImageSize) / 2;
+
+            // 绘制主图
+            exportCtx.drawImage(mainImage, x, y, mainImageSize, mainImageSize);
+          }
+
+          // 获取选定的图像质量
+          const quality =
+            selectedQuality === "high"
+              ? 1.0
+              : selectedQuality === "medium"
+              ? 0.8
+              : 0.6;
+
+          // 获取选定的格式
+          const format =
+            selectedFormat === "png"
+              ? "image/png"
+              : selectedFormat === "jpeg"
+              ? "image/jpeg"
+              : "image/webp";
+
+          // 创建唯一标识
+          uniqueExportId++;
+
+          // 获取文件名前缀（如果只有一张图片，使用原始文件名）
+          let fileNamePrefix = "産品圖片排版";
+          if (sourceImages.length === 1) {
+            const originalName = sourceImages[0].name || "image";
+            const dotIndex = originalName.lastIndexOf(".");
+            fileNamePrefix =
+              dotIndex !== -1
+                ? originalName.substring(0, dotIndex)
+                : originalName;
+          }
+
+          // 如果叠加了主图，在文件名中添加标记
+          if (overlayCheckbox.checked && mainImage) {
+            fileNamePrefix += "_主圖疊加";
+          }
+
+          // 創建臨時鏈接
+          const link = document.createElement("a");
+          link.download = `${fileNamePrefix}_${uniqueExportId}.${selectedFormat}`;
+
+          // 使用临时画布导出
+          link.href = exportCanvas.toDataURL(format, quality);
+
+          // 模擬點擊下載
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        });
+
+        // 初始化提示
+        console.log("產品圖片處理工具已準備就緒！");
+
+        // 初始化时设置正确的画布尺寸
+        setTimeout(() => {
+          updateCanvasDimensions();
+        }, 100);
+      });
+    </script>
+  </body>
+</html>
